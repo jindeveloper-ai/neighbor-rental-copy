@@ -72,8 +72,10 @@ test('잘못된 로그인 자격 증명을 한국어로 안내한다', async ({ 
 
 test('이메일 확인이 필요한 회원가입 성공 안내를 표시한다', async ({ page }) => {
   const timestamp = new Date().toISOString()
-  await page.route('**/auth/v1/signup', (route) =>
-    route.fulfill({
+  let emailRedirectTo
+  await page.route('**/auth/v1/signup**', (route) => {
+    emailRedirectTo = new URL(route.request().url()).searchParams.get('redirect_to')
+    return route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({
@@ -87,8 +89,8 @@ test('이메일 확인이 필요한 회원가입 성공 안내를 표시한다',
         created_at: timestamp,
         updated_at: timestamp,
       }),
-    }),
-  )
+    })
+  })
 
   await page.goto('/auth?mode=signup')
   await page.getByLabel('이메일').fill('new-member@example.com')
@@ -97,6 +99,7 @@ test('이메일 확인이 필요한 회원가입 성공 안내를 표시한다',
   await page.locator('.auth-submit-button').click()
 
   await expect(page.getByRole('status')).toContainText('이메일을 확인해 인증을 마쳐 주세요.')
+  expect(emailRedirectTo).toBe('http://127.0.0.1:4179/auth')
 })
 
 test('로그인 세션을 유지하고 로그아웃 후 내비게이션을 갱신한다', async ({ page }) => {

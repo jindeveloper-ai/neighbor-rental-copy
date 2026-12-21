@@ -65,6 +65,9 @@ export default function AuthPage() {
         const { data, error } = await supabaseClient.auth.signUp({
           email: email.trim(),
           password,
+          options: {
+            emailRedirectTo: `${window.location.origin}/auth`,
+          },
         })
 
         if (error) {
